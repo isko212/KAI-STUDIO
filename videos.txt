@@ -1,2 +1,3 @@
 # Une vidéo par ligne : Titre | https://lien
 kai blocs | https://isko212.github.io/KAI-STUDIO/kai-blocs.html
+kai blocs amélioré | https://isko212.github.io/KAI-STUDIO/kai-blocs.html

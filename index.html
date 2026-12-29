@@ -17,14 +17,52 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 </style>
 
 <style>[hidden]{display:none!important}</style>
+<style>
+#form{display:flex;flex-direction:column;gap:10px;max-width:460px;margin:24px auto;padding:28px;background:#111a36;border:1px solid #2b3f7a;border-radius:16px}
+#form label{font-weight:700;display:block;margin:8px 0 6px}
+#form input{box-sizing:border-box;width:100%;font:inherit;padding:11px;border-radius:8px;border:1px solid #4a63a8;background:#070b18;color:#fff}
+#form small{color:#b8c6ee}
+#envoyer{background:#ffd23a;color:#111;border:0;font-weight:700;padding:12px;margin-top:14px;cursor:pointer}
+#envoyer:disabled{opacity:.6}
+</style>
+<style>
+#vue{position:fixed;inset:0;z-index:20;overflow:auto;background:linear-gradient(160deg,#16275c,#070b18 60%)}
+#vue .page{max-width:940px;margin:auto;padding:20px 16px 40px}
+#vue .retour{background:none;border:0;padding:0;color:#e8efff;text-decoration:underline;cursor:pointer}
+.colonnes{display:flex;flex-wrap:wrap;gap:32px;margin-top:40px}
+.colonnes>*{flex:1 1 300px;min-width:0}
+.colonnes h3{font-family:Impact,system-ui,sans-serif;color:#ffd23a;font-size:clamp(2.4rem,7vw,3.4rem);line-height:1.15;margin:0}
+.colonnes li{margin:10px 0}
+#vue #form{margin:0;max-width:none;align-self:flex-start}
+</style>
+<style>
+#ouvrir{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:#111a36;border:1px solid #2b3f7a;border-radius:16px;padding:20px;font-weight:700;font-size:1.2rem;text-align:left;cursor:pointer}
+#fleche{color:#ffd23a}
+#jeux{list-style:none;padding:0;display:grid;gap:8px}
+#jeux li{background:#111a36;border:1px solid #2b3f7a;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#jeux a{color:#ffd23a}
+#vue select{box-sizing:border-box;width:100%;max-width:none}
+</style>
 </head><body>
-<header><h1>KAÏ STUDIO</h1><p>Kaï, l’Œil de la Nuit : regarde la série ici.</p><p><a class="lien" id="proposer" href="https://website-creation-05a8b4.netlify.app/publier" target="_blank" rel="noopener">Proposer une vidéo</a><a class="lien" id="publier" target="_blank" rel="noopener" hidden>PUBLIER</a></p></header><main><h2>La série</h2>
-<nav><select id="s" aria-label="Choisir un épisode"><optgroup label="Saison 1"><option value="0">Épisode 1 : la voix dans la brume</option><option value="1">Épisode 2 : la légende des diamants</option><option value="2">Épisode 3 : La carte de Sashar au désert rouge</option><option value="3">Épisode 4 : La carte de Sashar au port des brumes</option><option value="4">Épisode 5 : La carte de Sashar à la rivière d’or</option><option value="5">Épisode 6 : La carte de Sashar à l’île aux corbeaux</option><option value="6">Épisode 7 : La carte de Sashar au désert rouge</option><option value="7">Épisode 8 : La carte de Sashar au port des brumes</option><option value="8">Épisode 9 : La carte de Sashar à la rivière d’or</option><option value="9">Épisode 10 : la montagne de Sashar</option><option value="10">Épisode 11 : le lac d’Ashiba</option></optgroup><optgroup label="Saison 2"><option value="11">Épisode 1 : qui est à la maison ?</option><option value="12">Épisode 2 : Les clés de la porte au château vide</option><option value="13">Épisode 3 : Les clés de la porte à la cité des lanternes</option><option value="14">Épisode 4 : Les clés de la porte au marais bleu</option><option value="15">Épisode 5 : Les clés de la porte au temple oublié</option><option value="16">Épisode 6 : Les clés de la porte au château vide</option><option value="17">Épisode 7 : Les clés de la porte à la cité des lanternes</option><option value="18">Épisode 8 : Les clés de la porte au marais bleu</option><option value="19">Épisode 9 : Les clés de la porte au temple oublié</option><option value="20">Épisode 10 : le pont brisé</option><option value="21">Épisode 11 : la maison vide</option></optgroup><optgroup label="Saison 3"><option value="22">Épisode 1 : la troisième lumière</option><option value="23">Épisode 2 : Les sceaux contre Umbra au jardin de glace</option><option value="24">Épisode 3 : Les sceaux contre Umbra à la montagne blanche</option><option value="25">Épisode 4 : Les sceaux contre Umbra à la vallée des loups</option><option value="26">Épisode 5 : Les sceaux contre Umbra au volcan endormi</option><option value="27">Épisode 6 : Les sceaux contre Umbra au jardin de glace</option><option value="28">Épisode 7 : Les sceaux contre Umbra à la montagne blanche</option><option value="29">Épisode 8 : Les sceaux contre Umbra à la vallée des loups</option><option value="30">Épisode 9 : Les sceaux contre Umbra au volcan endormi</option><option value="31">Épisode 10 : le village silencieux</option><option value="32">Épisode 11 : l’île noire</option></optgroup></select><button id="n">Épisode suivant ▶</button></nav><iframe id="f" title="Épisode" allow="autoplay"></iframe><p id="partie">Partie 1 sur 3</p><h2>Publier ta vidéo</h2>
+<header><h1>KAÏ STUDIO</h1><p>Kaï, l’Œil de la Nuit : regarde la série ici.</p><p><a class="lien" id="proposer" href="https://website-creation-05a8b4.netlify.app/publier" target="_blank" rel="noopener">Proposer une vidéo</a><button type="button" class="lien" id="publier" hidden>PUBLIER</button></p></header><main><h2>La série</h2>
+<button type="button" id="ouvrir" aria-expanded="false" aria-controls="serie"><span>Kaï, l’Œil de la Nuit</span><span id="fleche" aria-hidden="true">▼</span></button>
+<div id="serie" hidden><nav><select id="s" aria-label="Choisir un épisode"><optgroup label="Saison 1"><option value="0">Épisode 1 : la voix dans la brume</option><option value="1">Épisode 2 : la légende des diamants</option><option value="2">Épisode 3 : La carte de Sashar au désert rouge</option><option value="3">Épisode 4 : La carte de Sashar au port des brumes</option><option value="4">Épisode 5 : La carte de Sashar à la rivière d’or</option><option value="5">Épisode 6 : La carte de Sashar à l’île aux corbeaux</option><option value="6">Épisode 7 : La carte de Sashar au désert rouge</option><option value="7">Épisode 8 : La carte de Sashar au port des brumes</option><option value="8">Épisode 9 : La carte de Sashar à la rivière d’or</option><option value="9">Épisode 10 : la montagne de Sashar</option><option value="10">Épisode 11 : le lac d’Ashiba</option></optgroup><optgroup label="Saison 2"><option value="11">Épisode 1 : qui est à la maison ?</option><option value="12">Épisode 2 : Les clés de la porte au château vide</option><option value="13">Épisode 3 : Les clés de la porte à la cité des lanternes</option><option value="14">Épisode 4 : Les clés de la porte au marais bleu</option><option value="15">Épisode 5 : Les clés de la porte au temple oublié</option><option value="16">Épisode 6 : Les clés de la porte au château vide</option><option value="17">Épisode 7 : Les clés de la porte à la cité des lanternes</option><option value="18">Épisode 8 : Les clés de la porte au marais bleu</option><option value="19">Épisode 9 : Les clés de la porte au temple oublié</option><option value="20">Épisode 10 : le pont brisé</option><option value="21">Épisode 11 : la maison vide</option></optgroup><optgroup label="Saison 3"><option value="22">Épisode 1 : la troisième lumière</option><option value="23">Épisode 2 : Les sceaux contre Umbra au jardin de glace</option><option value="24">Épisode 3 : Les sceaux contre Umbra à la montagne blanche</option><option value="25">Épisode 4 : Les sceaux contre Umbra à la vallée des loups</option><option value="26">Épisode 5 : Les sceaux contre Umbra au volcan endormi</option><option value="27">Épisode 6 : Les sceaux contre Umbra au jardin de glace</option><option value="28">Épisode 7 : Les sceaux contre Umbra à la montagne blanche</option><option value="29">Épisode 8 : Les sceaux contre Umbra à la vallée des loups</option><option value="30">Épisode 9 : Les sceaux contre Umbra au volcan endormi</option><option value="31">Épisode 10 : le village silencieux</option><option value="32">Épisode 11 : l’île noire</option></optgroup></select><button id="n">Épisode suivant ▶</button></nav><iframe id="f" title="Épisode" allow="autoplay"></iframe><p id="partie">Partie 1 sur 3</p></div><h2>Publier ta vidéo</h2>
 <div class="carte">
 <p>Seul le créateur de Kaï Studio publie gratuitement. Pour tous les autres, la publication est <b>payante</b>.</p>
 <ol><li>Envoie ta demande au créateur.</li><li>Règle le prix qu’il t’indique.</li><li>Après vérification, il ajoute ta vidéo au site.</li></ol>
 <p><b>Paiement en ligne : pas encore ouvert.</b></p>
 </div>
+<div id="vue" hidden><div class="page"><button type="button" class="retour" id="retour">← Kaï Studio</button>
+<div class="colonnes"><div><h3>Publier</h3><p><b>Gratuit</b> · propriétaire de Kaï Studio</p>
+<ol><li>Choisis vidéo ou jeu.</li><li>Écris le titre.</li><li>Colle son lien.</li><li>Clique sur Publier.</li></ol></div>
+<form id="form">
+<div id="bloccle"><label for="cle">Ta clé GitHub (demandée une seule fois)</label><input id="cle" type="password" autocomplete="off"></div>
+<label for="genre">Type</label><select id="genre"><option value="">Vidéo</option><option value="[jeu] ">Jeu</option></select>
+<label for="titre">Titre</label><input id="titre" maxlength="120" required>
+<label for="url">Lien</label><input id="url" type="url" maxlength="500" required>
+<small>Utilise un lien HTTPS.</small>
+<button type="submit" id="envoyer">Publier</button><p id="msg" role="status"></p></form></div></div></div>
+<h2>Jeux publiés</h2><ul id="jeux"></ul><p id="videjeux">Les jeux publiés par Kaï Studio apparaissent ici.</p>
 <h2>Vidéos publiées</h2><ul id="liste"></ul><p id="vide">Les vidéos publiées par Kaï Studio apparaissent ici.</p>
 <footer>© Kaï Studio</footer>
 </main>
@@ -100,10 +138,37 @@ const q=id=>document.getElementById(id);
 let moi=location.hash==='#moi';
 try{if(moi)localStorage.kaiMoi='1';if(location.hash==='#visiteur')localStorage.removeItem('kaiMoi');moi=localStorage.kaiMoi==='1'}catch(e){}
 const nom=location.hostname.split('.')[0],depot=location.pathname.split('/').filter(x=>x&&!x.includes('.'))[0]||nom+'.github.io';
-if(moi){q('publier').href='https://github.com/'+nom+'/'+depot+'/edit/main/videos.txt';q('publier').hidden=false;q('proposer').hidden=true}
+const api='https://api.github.com/repos/'+nom+'/'+depot+'/contents/videos.txt';
+const lire=()=>{try{return localStorage.kaiCle||''}catch(e){return ''}};
+const garder=v=>{try{v?localStorage.kaiCle=v:localStorage.removeItem('kaiCle')}catch(e){}};
+const ajouter=(brut,url,debut)=>{const jeu=brut.startsWith('[jeu]'),titre=jeu?brut.slice(5).trim():brut,liste=q(jeu?'jeux':'liste');const li=document.createElement('li'),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=(jeu?'🎮 ':'▶ ')+titre;li.append(a);debut?liste.prepend(li):liste.append(li);q(jeu?'videjeux':'vide').hidden=true};
+if(moi){q('publier').hidden=false;q('proposer').hidden=true;
+q('publier').onclick=()=>{q('vue').hidden=false;q('bloccle').hidden=!!lire();q('msg').textContent='';document.body.style.overflow='hidden';q('titre').focus()};
+q('retour').onclick=()=>{q('vue').hidden=true;document.body.style.overflow=''};
+q('form').onsubmit=async e=>{e.preventDefault();
+const dire=t=>q('msg').textContent=t,cle=lire()||q('cle').value.trim();
+const titre=q('titre').value.replace(/[|\r\n]+/g,' ').trim().replace(/^#+\s*/,''),url=q('url').value.trim();
+if(!cle)return dire('Colle ta clé GitHub.');
+if(!titre||!/^https:\/\/\S+$/.test(url))return dire('Mets un titre et un lien qui commence par https://');
+q('envoyer').disabled=true;dire('Publication…');
+const h={Authorization:'Bearer '+cle,Accept:'application/vnd.github+json'};
+try{let r=await fetch(api,{headers:h,cache:'no-store'});if(!r.ok)throw r.status;
+const f=await r.json();
+const ligne=q('genre').value+titre;
+const texte=new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0))).replace(/\n*$/,'\n')+ligne+' | '+url+'\n';
+let bin='';new TextEncoder().encode(texte).forEach(o=>bin+=String.fromCharCode(o));
+r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'Publication : '+titre,content:btoa(bin),sha:f.sha})});if(!r.ok)throw r.status;
+garder(cle);q('form').reset();q('bloccle').hidden=true;ajouter(ligne,url,true);dire('Publiée ! Les autres la verront dans 1 à 2 minutes.')}
+catch(err){if(err===401||err===403||err===404){garder('');q('bloccle').hidden=false;dire('La clé est refusée. Vérifie qu’elle a le droit « Contents : Read and write » sur ton projet.')}else dire('La publication n’a pas marché. Réessaie dans un instant.')}
+q('envoyer').disabled=false}}
 fetch('videos.txt',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
 t.split('\n').reverse().forEach(l=>{const m=l.match(/^\s*([^#|][^|]*)\|\s*(https:\/\/\S+)\s*$/);if(!m)return;
-const li=document.createElement('li'),a=document.createElement('a');a.href=m[2];a.target='_blank';a.rel='noopener';a.textContent='▶ '+m[1].trim();li.append(a);q('liste').append(li);q('vide').hidden=true})}).catch(()=>{});
+ajouter(m[1].trim(),m[2])})}).catch(()=>{});
 })();
+</script>
+<script>
+document.getElementById('ouvrir').onclick=()=>{const z=document.getElementById('serie'),o=z.hidden;z.hidden=!o;
+document.getElementById('ouvrir').setAttribute('aria-expanded',o);document.getElementById('fleche').textContent=o?'▲':'▼';
+if(!o){if(window.speechSynthesis)speechSynthesis.cancel();voir(cur)}};
 </script>
 </body></html>

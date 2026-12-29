@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Kai Blocs</title>
+<meta name="claude:search" content="Jeu de construction en blocs en 3D, en français. On explore un monde avec collines, arbres et eau, on casse et on pose des blocs. Genre bac à sable à cubes, jouable au doigt ou au clavier.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0f5;font:bold 14px sans-serif;user-select:none;-webkit-user-select:none}
+#jeu{position:relative;height:100%;touch-action:none}
+canvas{display:block}
+button{font:inherit;color:#fff;background:#0008;border:2px solid #fff8;border-radius:10px;touch-action:none}
+#viseur{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:26px;pointer-events:none}
+#joy{position:absolute;left:14px;bottom:76px;width:110px;height:110px;border-radius:50%;background:#0005}
+#manche{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:#fffc}
+#actions{position:absolute;right:12px;bottom:76px;display:grid;gap:8px}
+#actions button{width:84px;height:44px}
+#barre{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:4px}
+#barre button{width:50px;height:50px;font-size:10px;padding:0;text-shadow:0 1px 2px #000}
+#barre .choisi{border-color:#ffd34d;border-width:4px}
+#aide{position:absolute;top:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#haut{position:absolute;top:28px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:start;color:#fff;text-shadow:0 1px 3px #000}
+#haut button{height:36px;margin-left:4px}
+.ecran{position:absolute;inset:0;background:#10173af2;color:#fff;overflow:auto;text-align:center;padding:10px;z-index:5;touch-action:pan-y}
+.ecran button{display:block;width:100%;max-width:320px;margin:7px auto;padding:10px;background:#2f6bff}
+.ecran[hidden]{display:none}
+#articles{display:grid;grid-template-columns:1fr 1fr;gap:6px}#articles button{margin:0;background:#3b2f70}#articles .choisi{background:#1f9d5a}
+#apercu div{margin:auto}
+</style></head><body>
+<div id="jeu"><div id="aide"></div><div id="viseur">+</div>
+<div id="joy"><div id="manche"></div></div>
+<div id="actions"><button id="casser">Casser</button><button id="poser">Poser</button><button id="sauter">Sauter</button><button id="bas" hidden>Descendre</button></div>
+<div id="barre"></div>
+<div id="haut"><div id="etat"></div><div><button id="manger">Manger</button><button id="voir">Vue</button><button id="menu">Menu</button></div></div>
+<div class="ecran" id="lobby"><h1>Kai Blocs</h1><p id="stats"></p>
+<button data-mode="creatif">🧱 Créatif : blocs illimités, tu peux voler</button>
+<button data-mode="survie">❤️ Survie : récolte, mange, ne tombe pas</button>
+<button data-mode="paisible">🐑 Paisible : balade avec les animaux</button>
+<button id="ouvrir">👕 Boutique d’habits</button></div>
+<div class="ecran" id="boutique" hidden><h2 id="solde"></h2><div id="apercu"></div><div id="articles"></div><button id="retour">Retour</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),L=48,H=20,EAU=4;
+const monde=new Uint8Array(L*H*L);
+const idx=(x,y,z)=>x+L*(z+L*y),dans=(x,y,z)=>x>=0&&x<L&&y>=0&&y<H&&z>=0&&z<L;
+const bloc=(x,y,z)=>dans(x,y,z)?monde[idx(x,y,z)]:0;
+const mettre=(x,y,z,t)=>{if(dans(x,y,z))monde[idx(x,y,z)]=t};
+// 1 herbe 2 terre 3 pierre 4 bois 5 feuilles 6 planches 7 sable 8 brique 9 verre 10 eau
+const hauteur=(x,z)=>Math.round(5+2.2*Math.sin(x/7)*Math.cos(z/9)+1.6*Math.sin((x+z)/11));
+for(let x=0;x<L;x++)for(let z=0;z<L;z++){const h=hauteur(x,z);
+ for(let y=0;y<=h;y++)mettre(x,y,z,y==h?(h<=EAU?7:1):y>h-3?2:3);
+ for(let y=h+1;y<=EAU;y++)mettre(x,y,z,10)}
+for(let i=0;i<45;i++){const x=3+(i*173)%(L-6),z=3+(i*97+i*i*7)%(L-6),h=hauteur(x,z);if(h<=EAU||Math.abs(x-24)+Math.abs(z-24)<5)continue;
+ for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=3;c<=5;c++)if(Math.abs(a)+Math.abs(b)+(c-3)<4)mettre(x+a,h+c,z+b,5);
+ for(let c=1;c<=4;c++)mettre(x,h+c,z,4)}
+let modifs={};try{modifs=JSON.parse(localStorage.getItem('kai-blocs'))||{}}catch(e){}
+for(const k in modifs)monde[k]=modifs[k];
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fd0f5);scene.fog=new THREE.Fog(0x8fd0f5,22,46);
+const cam=new THREE.PerspectiveCamera(72,1,.1,100);cam.rotation.order='YXZ';
+const rendu=new THREE.WebGLRenderer({antialias:true});rendu.setPixelRatio(Math.min(devicePixelRatio,2));$('jeu').prepend(rendu.domElement);
+function taille(){const w=$('jeu').clientWidth,h=$('jeu').clientHeight;rendu.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',taille);taille();
+scene.add(new THREE.HemisphereLight(0xffffff,0x665544,.8));const soleil=new THREE.DirectionalLight(0xfff2d0,.55);soleil.position.set(3,8,5);scene.add(soleil);
+
+function texture(base,detail){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');
+ for(let x=0;x<16;x++)for(let y=0;y<16;y++){g.fillStyle=base;g.fillRect(x,y,1,1);g.fillStyle=Math.random()<.5?'rgba(0,0,0,'+Math.random()*.18+')':'rgba(255,255,255,'+Math.random()*.14+')';g.fillRect(x,y,1,1)}
+ if(detail)detail(g);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t}
+const mat=(t,o={})=>new THREE.MeshLambertMaterial({map:t,...o});
+const terre=mat(texture('#8a5a36')),bords=g=>{g.fillStyle='#4fa83d';for(let x=0;x<16;x++)g.fillRect(x,0,1,3+(x*7)%3)};
+const cote=mat(texture('#8a5a36',bords)),joints=g=>{g.fillStyle='#e8d8c8';for(let y=3;y<16;y+=4){g.fillRect(0,y,16,1);for(let x=(y%8?2:10);x<16;x+=16)g.fillRect(x,y-3,1,3)}};
+const types=[null,
+ ['Herbe','#4fa83d',[cote,cote,mat(texture('#4fa83d')),terre,cote,cote]],
+ ['Terre','#8a5a36',terre],['Pierre','#8b8f96',mat(texture('#8b8f96'))],
+ ['Bois','#6b4423',mat(texture('#6b4423',g=>{g.fillStyle='#4a2d16';for(let x=2;x<16;x+=4)g.fillRect(x,0,1,16)}))],
+ ['Feuilles','#2f7d3a',mat(texture('#2f7d3a'))],
+ ['Planches','#c09050',mat(texture('#c09050',g=>{g.fillStyle='#8a6030';for(let y=3;y<16;y+=4)g.fillRect(0,y,16,1)}))],
+ ['Sable','#e8d494',mat(texture('#e8d494'))],['Brique','#b04a3a',mat(texture('#b04a3a',joints))],
+ ['Verre','#9fd8f0',mat(texture('#cfefff',g=>{g.clearRect(2,2,12,12);g.fillStyle='#ffffff55';g.fillRect(4,4,2,6)}),{transparent:true})],
+ ['Eau','#2f7fd8',mat(texture('#2f7fd8'),{transparent:true,opacity:.65,depthWrite:false})]];
+const cube=new THREE.BoxGeometry(1,1,1),m4=new THREE.Matrix4();
+const groupes=types.map(t=>{if(!t)return null;const m=new THREE.InstancedMesh(cube,t[2],9000);m.frustumCulled=false;scene.add(m);return m});
+const libre=(x,y,z,t)=>{const v=bloc(x,y,z);return v==0||(v!=t&&(v==9||v==10))};
+function construire(){const n=types.map(()=>0);
+ for(let y=0;y<H;y++)for(let z=0;z<L;z++)for(let x=0;x<L;x++){const t=monde[idx(x,y,z)];
+  if(t&&n[t]<9000&&(libre(x+1,y,z,t)||libre(x-1,y,z,t)||libre(x,y+1,z,t)||libre(x,y-1,z,t)||libre(x,y,z+1,t)||libre(x,y,z-1,t))){m4.setPosition(x+.5,y+.5,z+.5);groupes[t].setMatrixAt(n[t]++,m4)}}
+ groupes.forEach((m,t)=>{if(m){m.count=n[t];m.instanceMatrix.needsUpdate=true}})}
+construire();
+
+let choix=6,mode='',coeurs=10,vivres=0,vue=false,heure=8,faim=0,monte=false,descend=false,info='',tInfo=0,sac={};
+let J={pieces:0,casses:0,poses:0,animaux:0,habits:[],porte:{haut:'#2f9fb0',pantalon:'#3b3f8f',chapeau:'',lunettes:''}};
+try{Object.assign(J,JSON.parse(localStorage.getItem('kai-blocs-joueur'))||{})}catch(e){}
+const garder=()=>{try{localStorage.setItem('kai-blocs-joueur',JSON.stringify(J))}catch(e){}};
+const dire=t=>{info=t;tInfo=3};
+types.forEach((t,i)=>{if(!t||i==10)return;const b=document.createElement('button');b.textContent=t[0];b.style.background=t[1];if(i==choix)b.className='choisi';
+ b.onclick=()=>{choix=i;for(const o of $('barre').children)o.className='';b.className='choisi'};$('barre').appendChild(b)});
+
+function barre(){[...$('barre').children].forEach(b=>{const i=+b.dataset.t;b.textContent=types[i][0]+(mode=='survie'?' '+Math.max(0,sac[i]||0):'')})}
+[...$('barre').children].forEach((b,k)=>b.dataset.t=k+1);
+const articles=[['T-shirt bleu','haut','#2f9fb0',0],['T-shirt rouge','haut','#c8202c',20],['Sweat noir','haut','#15151c',40],['Veste dorée','haut','#d9a23c',150],['Jean','pantalon','#3b3f8f',0],['Jogging noir','pantalon','#111118',30],['Pantalon blanc','pantalon','#e8ecff',40],['Casquette','chapeau','casquette',30],['Chapeau de paille','chapeau','paille',50],['Couronne','chapeau','couronne',200],['Lunettes noires','lunettes','#050505',40],['Visière rose','lunettes','#ff4fa3',60]];
+function boutique(msg){const q=J.porte;$('solde').textContent=msg||'Boutique  •  '+J.pieces+' pièces';
+ $('apercu').innerHTML=[[q.chapeau?(q.chapeau=='casquette'?'#d8342c':'#ffd34d'):'#15151c',40,12],['#f1c9a5',36,30],[q.haut,60,46],[q.pantalon,40,44]].map(([c,w,h],i)=>'<div style="background:'+c+';width:'+w+'px;height:'+h+'px">'+(i==1&&q.lunettes?'<div style="background:'+q.lunettes+';height:7px;position:relative;top:10px"></div>':'')+'</div>').join('');
+ $('articles').innerHTML='';for(const[nom,type,val,prix]of articles){const b=document.createElement('button'),a=!prix||J.habits.includes(nom),mis=q[type]==val;b.textContent=nom+' : '+(mis?'porté':a?'mettre':prix+' pièces');if(mis)b.className='choisi';
+  b.onclick=()=>{if(!a){if(J.pieces<prix){boutique('Casse des blocs pour gagner des pièces !');return}J.pieces-=prix;J.habits.push(nom)}q[type]=mis&&(type=='chapeau'||type=='lunettes')?'':val;garder();habiller();boutique()};$('articles').appendChild(b)}}
+function lobby(){mode='';$('lobby').hidden=false;$('stats').innerHTML='🪙 '+J.pieces+' pièces<br>Blocs cassés : '+J.casses+' • posés : '+J.poses+'<br>Animaux rencontrés : '+J.animaux}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$('lobby').hidden=true;coeurs=10;faim=0;sac={};$('bas').hidden=mode!='creatif';$('manger').hidden=mode!='survie';$('casser').hidden=$('poser').hidden=mode=='paisible';barre()});
+$('ouvrir').onclick=()=>{$('lobby').hidden=true;$('boutique').hidden=false;boutique()};$('retour').onclick=()=>{$('boutique').hidden=true;lobby()};
+$('menu').onclick=lobby;$('voir').onclick=()=>vue=!vue;$('manger').onclick=()=>{if(vivres&&coeurs<10){vivres--;coeurs=Math.min(10,coeurs+3);dire('Miam !')}else dire(vivres?'Tu es en forme':'Pas de nourriture')};
+$('sauter').onpointerup=$('sauter').onpointercancel=()=>monte=false;$('bas').onpointerdown=()=>descend=true;$('bas').onpointerup=$('bas').onpointercancel=()=>descend=false;
+lobby();
+const p={x:24.5,y:hauteur(24,24)+1.01,z:24.5,vy:0,sol:false},touches={};let lacet=0,tangage=-.2,jx=0,jy=0;
+const solide=(x,y,z)=>{const t=bloc(Math.floor(x),Math.floor(y),Math.floor(z));return t&&t!=10};
+function touche(x,y,z){if(x<.3||x>L-.3||z<.3||z>L-.3)return true;
+ for(const a of[-.28,.28])for(const b of[-.28,.28])for(const h of[0,.9,1.7])if(solide(x+a,y+h,z+b))return true;return false}
+function viser(){const d=new THREE.Vector3();cam.getWorldDirection(d);let avant=null;
+ for(let t=0;t<6;t+=.03){const c=[cam.position.x+d.x*t,cam.position.y+d.y*t,cam.position.z+d.z*t].map(Math.floor);
+  const v=bloc(...c);if(v&&v!=10)return{c,avant};avant=c}return null}
+const boite=(w,h,d,col,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);return m};
+scene.add(cam);const main=boite(.14,.14,.55,'#f1c9a5',.34,-.3,-.55),manche=boite(.17,.17,.3,'#2f9fb0',0,0,.2);main.add(manche);main.rotation.set(.3,.25,0);cam.add(main);
+let moi=null,jambes=[],coup=0;
+function habiller(){if(moi)scene.remove(moi);moi=new THREE.Group();const q=J.porte,peau='#f1c9a5';
+ jambes=[-.13,.13].map(x=>{const g=new THREE.Group();g.position.set(x,.7,0);g.add(boite(.24,.7,.26,q.pantalon,0,-.35,0));moi.add(g);return g});
+ moi.add(boite(.52,.62,.28,q.haut,0,1.01,0),boite(.18,.6,.22,q.haut,-.36,1.02,0),boite(.18,.6,.22,q.haut,.36,1.02,0),boite(.46,.46,.46,peau,0,1.56,0),boite(.48,.14,.48,'#15151c',0,1.82,0));
+ for(const x of[-.1,.1])moi.add(boite(.08,.06,.02,'#222',x,1.6,-.24));
+ if(q.lunettes)moi.add(boite(.4,.1,.03,q.lunettes,0,1.6,-.26));
+ if(q.chapeau=='casquette')moi.add(boite(.52,.14,.52,'#d8342c',0,1.93,0),boite(.4,.05,.2,'#d8342c',0,1.88,-.34));
+ if(q.chapeau=='paille')moi.add(boite(.8,.06,.8,'#e8c860',0,1.9,0),boite(.46,.18,.46,'#e8c860',0,2,0));
+ if(q.chapeau=='couronne')for(const x of[-.18,0,.18])moi.add(boite(.11,.22,.5,'#ffd34d',x,1.98,0));
+ scene.add(moi);manche.material.color.set(q.haut)}
+habiller();
+const animaux=[];
+const especes={cochon:['#f29ab0',.5,.45,.8,.3],vache:['#6b4423',.65,.6,1,.45],mouton:['#f2f2ee',.65,.6,.8,.35],poule:['#ffffff',.32,.32,.4,.22]};
+function sommet(x,z){for(let y=H-1;y>=0;y--){const t=bloc(Math.floor(x),y,Math.floor(z));if(t&&t!=5&&t!=4)return y+1}return 0}
+function naitre(nom){const[col,w,h,l,jh]=especes[nom],g=new THREE.Group();let x,z,i=0;do{x=4+Math.random()*(L-8);z=4+Math.random()*(L-8)}while(sommet(x,z)<=EAU+1&&++i<30);
+ g.add(boite(w,h,l,col,0,jh+h/2,0),boite(w*.7,w*.7,w*.6,nom=='mouton'?'#e8c3a0':col,0,jh+h,-l/2-w*.2));
+ for(const a of[-.1*w,.1*w].map(v=>v*2.2))g.add(boite(.07,.07,.03,'#111',a,jh+h+.06,-l/2-w*.52));
+ if(nom=='cochon')g.add(boite(.22,.14,.08,'#e06a88',0,jh+h-.08,-l/2-w*.55));
+ if(nom=='poule')g.add(boite(.12,.08,.14,'#f5a524',0,jh+h-.03,-l/2-w*.58),boite(.06,.1,.12,'#d8342c',0,jh+h+.18,-l/2-w*.2));
+ if(nom=='vache')g.add(boite(w*1.02,h*.5,l*.35,'#f2f2ee',0,jh+h/2,.1),boite(.55,.07,.07,'#eee4c8',0,jh+h+.22,-l/2-w*.2));
+ const pattes=[];for(const a of[-1,1])for(const b of[-1,1]){const q=boite(.13,jh,.13,nom=='poule'?'#f5a524':col,a*w*.3,jh/2,b*l*.32);g.add(q);pattes.push(q)}
+ g.position.set(x,sommet(x,z),z);scene.add(g);animaux.push({g,pattes,nom,cap:Math.random()*7,pause:0})}
+['cochon','vache','mouton','poule'].forEach(n=>{for(let i=0;i<4;i++)naitre(n)});
+const nuages=[];for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(6,.6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,fog:false}));m.position.set((i*17)%60-6,24,(i*29)%48);scene.add(m);nuages.push(m)}
+function animer(dt,t){for(const a of animaux){if(a.pause>0){a.pause-=dt;a.pattes.forEach(q=>q.rotation.x=0);continue}
+  const x=a.g.position.x-Math.sin(a.cap)*dt,z=a.g.position.z-Math.cos(a.cap)*dt,h=sommet(x,z);
+  if(x<1||x>L-1||z<1||z>L-1||h<=EAU||Math.abs(h-a.g.position.y)>1.2){a.cap+=2+Math.random();continue}
+  a.g.position.set(x,a.g.position.y+(h-a.g.position.y)*.2,z);a.g.rotation.y=a.cap;a.pattes.forEach((q,i)=>q.rotation.x=Math.sin(t/120+(i%3?3:0))*.5);
+  if(Math.random()<dt*.15){a.pause=2;a.cap+=Math.random()*3-1.5}}
+ for(const m of nuages){m.position.x+=dt*.6;if(m.position.x>60)m.position.x=-10}}
+function animalVise(){const d=new THREE.Vector3();cam.getWorldDirection(d);for(let t=0;t<6;t+=.2){const q=cam.position.clone().addScaledVector(d,t);const a=animaux.find(o=>Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)<.6&&q.y>o.g.position.y&&q.y<o.g.position.y+1.5);if(a)return a}return null}
+function changer(c,t){if(!dans(...c))return;const k=idx(...c);monde[k]=t;modifs[k]=t;try{localStorage.setItem('kai-blocs',JSON.stringify(modifs))}catch(e){}construire()}
+function casser(){coup=.25;const a=!vue&&animalVise();
+ if(a){if(mode=='survie'){scene.remove(a.g);animaux.splice(animaux.indexOf(a),1);vivres++;J.animaux++;garder();dire('+1 nourriture');setTimeout(()=>naitre(a.nom),15000)}else{a.pause=2;J.animaux++;garder();dire('Câlin au '+a.nom+' ♥')}return}
+ const v=viser();if(v&&v.c[1]>0){const t=bloc(...v.c);changer(v.c,0);sac[t]=(sac[t]||0)+1;J.casses++;J.pieces++;garder();barre()}}
+function poser(){const v=viser();if(!v||!v.avant)return;const a=v.avant;if(mode=='survie'&&!sac[choix]){dire('Récolte d’abord ce bloc');return}changer(a,choix);if(touche(p.x,p.y,p.z))changer(a,0);else{coup=.25;sac[choix]=(sac[choix]||0)-1;J.poses++;garder();barre()}}
+function sauter(){if(mode=='creatif'){monte=true;return}if(p.sol||bloc(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z))==10){p.vy=7.5;p.sol=false}}
+$('casser').onpointerdown=casser;$('poser').onpointerdown=poser;$('sauter').onpointerdown=sauter;
+
+const joy=$('joy');let pj=null;
+function bouger(e){const r=joy.getBoundingClientRect();let a=e.clientX-r.left-55,b=e.clientY-r.top-55;const k=Math.max(1,Math.hypot(a,b)/40);a/=k;b/=k;jx=a/40;jy=b/40;$('manche').style.transform='translate('+a+'px,'+b+'px)'}
+joy.onpointerdown=e=>{pj=e.pointerId;joy.setPointerCapture(pj);bouger(e)};joy.onpointermove=e=>{if(e.pointerId===pj)bouger(e)};
+joy.onpointerup=joy.onpointercancel=()=>{pj=null;jx=jy=0;$('manche').style.transform=''};
+const ecran=rendu.domElement;let regard=null;
+ecran.onpointerdown=e=>{regard=[e.pointerId,e.clientX,e.clientY];ecran.setPointerCapture(e.pointerId)};
+ecran.onpointermove=e=>{if(!regard||regard[0]!==e.pointerId)return;lacet-=(e.clientX-regard[1])*.006;tangage=Math.max(-1.5,Math.min(1.5,tangage-(e.clientY-regard[2])*.006));regard=[e.pointerId,e.clientX,e.clientY]};
+ecran.onpointerup=ecran.onpointercancel=()=>regard=null;
+onkeydown=e=>{touches[e.code]=true;if(e.code=='Space'){e.preventDefault();sauter()}if(e.code=='KeyE')poser();if(e.code=='KeyF')casser()};
+onkeyup=e=>touches[e.code]=false;
+
+let avantT=performance.now();
+function boucle(t){const dt=Math.min(.04,Math.max(0,(t-avantT)/1000));avantT=t;
+ const av=-jy+(touches.KeyW||touches.ArrowUp?1:0)-(touches.KeyS||touches.ArrowDown?1:0),co=jx+(touches.KeyD||touches.ArrowRight?1:0)-(touches.KeyA||touches.ArrowLeft?1:0);
+ const vx=(-Math.sin(lacet)*av+Math.cos(lacet)*co)*4.5*dt,vz=(-Math.cos(lacet)*av-Math.sin(lacet)*co)*4.5*dt;
+ if(!touche(p.x+vx,p.y,p.z))p.x+=vx;if(!touche(p.x,p.y,p.z+vz))p.z+=vz;
+ if(mode=='creatif')p.vy=monte?5:descend?-5:0;else p.vy-=22*dt;const ny=Math.min(H+4,p.y+p.vy*dt);
+ if(!touche(p.x,ny,p.z)){p.y=ny;p.sol=false}else{if(mode=='survie'&&p.vy<-11){coeurs-=Math.ceil((-p.vy-10)/2);dire('Aïe, la chute !')}p.sol=p.vy<0;p.vy=0}
+ animer(dt,t);
+ if(mode=='survie'){faim+=dt;if(faim>30){faim=0;coeurs--}if(coeurs<=0){coeurs=10;sac={};vivres=0;p.x=p.z=24.5;p.y=H;barre();dire('Tu recommences !')}}
+ heure=(heure+dt*.1)%24;const jour=mode=='paisible'||mode=='creatif'?1:Math.max(.25,Math.min(1,.6+Math.sin((heure-6)/24*Math.PI*2)));
+ scene.background.setRGB(.56*jour,.81*jour,.96*jour);scene.fog.color.copy(scene.background);soleil.intensity=.55*jour;scene.children.find(o=>o.isHemisphereLight).intensity=.8*Math.max(.45,jour);
+ moi.visible=vue;main.visible=!vue;moi.position.set(p.x,p.y,p.z);moi.rotation.y=lacet;jambes.forEach((q,i)=>q.rotation.x=(av||co)?Math.sin(t/110)*(i?-.6:.6):0);
+ coup=Math.max(0,coup-dt);main.position.set(.34,-.3+((av||co)?Math.sin(t/110)*.02:0),-.55-coup*.6);
+ cam.position.set(p.x,p.y+1.6,p.z);cam.rotation.set(tangage,lacet,0);if(vue)cam.translateZ(3.5);
+ tInfo-=dt;$('aide').textContent=tInfo>0?info:'';
+ $('etat').innerHTML=mode=='survie'?'❤️'.repeat(Math.max(0,Math.ceil(coeurs/2)))+'<br>🍗 '+vivres+' • 🪙 '+J.pieces:'🪙 '+J.pieces;
+ rendu.render(scene,cam);requestAnimationFrame(boucle)}
+requestAnimationFrame(boucle);
+</script></body></html>

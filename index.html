@@ -41,6 +41,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 #jeux{list-style:none;padding:0;display:grid;gap:8px}
 #jeux li{background:#111a36;border:1px solid #2b3f7a;border-radius:12px;padding:12px;overflow-wrap:anywhere}
 #jeux a{color:#ffd23a}
+#jeux li{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 #vue select{box-sizing:border-box;width:100%;max-width:none}
 </style>
 </head><body>
@@ -141,7 +142,22 @@ const nom=location.hostname.split('.')[0],depot=location.pathname.split('/').fil
 const api='https://api.github.com/repos/'+nom+'/'+depot+'/contents/videos.txt';
 const lire=()=>{try{return localStorage.kaiCle||''}catch(e){return ''}};
 const garder=v=>{try{v?localStorage.kaiCle=v:localStorage.removeItem('kaiCle')}catch(e){}};
-const ajouter=(brut,url,debut)=>{const jeu=brut.startsWith('[jeu]'),titre=jeu?brut.slice(5).trim():brut,liste=q(jeu?'jeux':'liste');const li=document.createElement('li'),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=(jeu?'🎮 ':'▶ ')+titre;li.append(a);debut?liste.prepend(li):liste.append(li);q(jeu?'videjeux':'vide').hidden=true};
+const ajouter=(brut,url,debut)=>{const jeu=brut.startsWith('[jeu]'),titre=jeu?brut.slice(5).trim():brut,liste=q(jeu?'jeux':'liste');const li=document.createElement('li'),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=(jeu?'🎮 ':'▶ ')+titre;li.append(a);
+if(moi&&jeu){const x=document.createElement('button');x.type='button';x.textContent='Supprimer';x.onclick=()=>supprimer(x,li,brut,url);li.append(x)}
+debut?liste.prepend(li):liste.append(li);q(jeu?'videjeux':'vide').hidden=true};
+async function supprimer(x,li,brut,url){
+if(!x.dataset.sur){x.dataset.sur='1';x.textContent='Confirmer ?';setTimeout(()=>{if(!x.disabled){delete x.dataset.sur;x.textContent='Supprimer'}},4000);return}
+const cle=lire()||(prompt('Colle ta clé GitHub :')||'').trim();if(!cle)return;
+x.disabled=true;x.textContent='Suppression…';
+const h={Authorization:'Bearer '+cle,Accept:'application/vnd.github+json'};
+try{let r=await fetch(api,{headers:h,cache:'no-store'});if(!r.ok)throw r.status;
+const f=await r.json();
+const texte=new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0))).split('\n')
+.filter(l=>{const m=l.match(/^\s*([^#|][^|]*)\|\s*(https:\/\/\S+)\s*$/);return !(m&&m[1].trim()===brut&&m[2]===url)}).join('\n');
+let bin='';new TextEncoder().encode(texte).forEach(o=>bin+=String.fromCharCode(o));
+r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'Suppression d’un jeu',content:btoa(bin),sha:f.sha})});if(!r.ok)throw r.status;
+garder(cle);li.remove();q('videjeux').hidden=!!q('jeux').children.length}
+catch(err){if(err===401||err===403)garder('');x.disabled=false;delete x.dataset.sur;x.textContent=err===401||err===403?'Clé refusée, réessaie':'Échec, réessaie'}}
 if(moi){q('publier').hidden=false;q('proposer').hidden=true;
 q('publier').onclick=()=>{q('vue').hidden=false;q('bloccle').hidden=!!lire();q('msg').textContent='';document.body.style.overflow='hidden';q('titre').focus()};
 q('retour').onclick=()=>{q('vue').hidden=true;document.body.style.overflow=''};

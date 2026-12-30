@@ -48,16 +48,27 @@ button{font:inherit;color:#fff;background:#0009;border:2px solid #fff6;border-ra
 .panneau .case{width:100%;height:auto;aspect-ratio:1;padding:3px;border:2px solid;border-color:#373737 #fff #fff #373737;border-radius:0;background:#8b8b8b;color:#fff;box-sizing:border-box}
 .panneau .case:not(.vide):hover{background:#c0c0d8}.panneau .case.choisi{outline:3px solid #222;outline-offset:-3px}
 #quoi{min-height:20px;margin:6px 0}
+.petit{padding:6px 12px;font-size:12px}
+.boite{display:flex;gap:6px;max-width:340px;margin:8px auto}
+.boite input{flex:1;min-width:0;padding:8px;font:inherit;border-radius:8px;border:2px solid #aab;user-select:text;-webkit-user-select:text}
+.boite button{padding:8px 12px;background:#1f9d5a}
+#lamis{list-style:none;padding:0;max-width:340px;margin:8px auto}
+#lamis li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0006;border-radius:8px;padding:6px 10px;margin:4px 0;overflow-wrap:anywhere}
 </style></head><body>
 <div id="jeu"><div id="eau" hidden></div><div id="degat"></div><div id="aide"></div><div id="viseur">+</div>
 <div id="haut"><div><div id="etat"></div><div id="pos"></div></div><div><button id="manger">Manger</button><button id="voir">Vue</button><button id="son">🔊</button><button id="sac">Sac</button><button id="menu">Menu</button></div></div>
 <div id="tactile"><div id="joy"><div id="manche"></div></div>
 <div id="actions"><button id="casser">Casser</button><button id="poser">Poser</button><button id="sauter">Sauter</button><button id="bas">Descendre</button></div></div>
 <div id="vie"></div><div id="nom"></div><div id="barre"></div>
-<div class="ecran" id="lobby"><h1>Kai Blocs</h1><p id="stats"></p>
+<div class="ecran" id="lobby"><h1>Kai Blocs</h1>
+<button class="petit" id="bpseudo">✏️ MODIFIER LE PSEUDO</button><p id="monpseudo"></p>
+<form class="boite" id="fpseudo" hidden><input id="ipseudo" maxlength="16" placeholder="Ton pseudo" autocomplete="off" aria-label="Ton pseudo"><button>Valider</button></form>
+<p id="stats"></p>
 <button class="gros" data-mode="creatif">🧱 Créatif : blocs illimités, tu peux voler</button>
 <button class="gros" data-mode="survie">❤️ Survie : récolte, fabrique, mange</button>
 <button class="gros" data-mode="paisible">🐑 Paisible : balade avec les animaux</button>
+<button class="gros" id="bamis">👥 AJOUTER DES AMIS</button>
+<div id="pamis" hidden><form class="boite" id="famis"><input id="iami" maxlength="16" placeholder="Pseudo de ton ami" autocomplete="off" aria-label="Pseudo de ton ami"><button>Ajouter</button></form><p id="msgami" role="status"></p><ul id="lamis"></ul></div>
 <button class="gros" id="ouvrir">👕 Boutique d’habits</button>
 <div class="aidet">Clic gauche : casser · Clic droit : poser<br>ZQSD : marcher · Majuscule : courir<br>Espace : sauter · <b>Espace 2 fois : voler / redescendre</b><br>En vol : Espace monte, Majuscule descend<br>1 à 9 ou molette : choisir · E : sac · Échap : souris</div></div>
 <div class="ecran" id="inventaire" hidden><div class="panneau"><h2>Inventaire</h2><div id="onglets"></div><input id="cherche" placeholder="Chercher un objet…" autocomplete="off"><div class="cases" id="tous"></div><div id="quoi"></div><div class="cases" id="raccourcis"></div></div><div id="recettes"></div><button class="gros" id="fermer">Retour au jeu</button></div>
@@ -422,10 +433,21 @@ function boucle(t){requestAnimationFrame(boucle);const dt=Math.min(.05,Math.max(
  $('eau').hidden=bloc(Math.floor(cam.position.x),Math.floor(cam.position.y),Math.floor(cam.position.z))!=10;
  rouge=Math.max(0,rouge-dt*2);$('degat').style.opacity=rouge;
  tInfo-=dt;$('aide').textContent=tInfo>0?info:'';if(tInfo<=0)$('nom').textContent='';
- $('etat').textContent='🪙 '+J.pieces+(mode=='survie'?'  •  nourriture : '+vivres:'')+(vol?'  •  ✈ vol':'');
+ $('etat').textContent=(J.pseudo||'Joueur')+'  •  🪙 '+J.pieces+(mode=='survie'?'  •  nourriture : '+vivres:'')+(vol?'  •  ✈ vol':'');
  $('pos').textContent='X '+(p.x|0)+'  Y '+(p.y|0)+'  Z '+(p.z|0)+'  •  '+String(h|0).padStart(2,'0')+' h';
  const vie=mode=='survie'?'❤️'.repeat(Math.max(0,coeurs))+'🖤'.repeat(Math.max(0,10-coeurs))+'\n'+'🍗'.repeat(Math.max(0,faimB)):'';
  if($('vie').textContent!==vie){$('vie').textContent=vie;$('vie').style.whiteSpace='pre';$('vie').style.bottom=vie?'66px':'0'}
  rendu.render(scene,cam)}
-barre();lobby();requestAnimationFrame(boucle);
+// pseudo et liste d’amis, gardés sur cet appareil
+if(!Array.isArray(J.amis))J.amis=[];
+const propre=v=>v.replace(/\s+/g,' ').trim().slice(0,16);
+function profil(){$('monpseudo').textContent='Pseudo : '+(J.pseudo||'Joueur');
+ $('lamis').textContent='';J.amis.forEach((a,i)=>{const li=document.createElement('li'),n=document.createElement('span'),x=document.createElement('button');n.textContent='👤 '+a;x.type='button';x.className='petit';x.textContent='Retirer';x.onclick=()=>{J.amis.splice(i,1);garder();profil()};li.append(n,x);$('lamis').appendChild(li)})}
+$('bpseudo').onclick=()=>{$('fpseudo').hidden=!$('fpseudo').hidden;if(!$('fpseudo').hidden){$('ipseudo').value=J.pseudo||'';$('ipseudo').focus()}};
+$('fpseudo').onsubmit=e=>{e.preventDefault();const v=propre($('ipseudo').value);if(!v)return;J.pseudo=v;garder();$('fpseudo').hidden=true;profil()};
+$('bamis').onclick=()=>{$('pamis').hidden=!$('pamis').hidden;$('msgami').textContent='';if(!$('pamis').hidden)$('iami').focus()};
+$('famis').onsubmit=e=>{e.preventDefault();const v=propre($('iami').value);if(!v)return;
+ if(J.amis.some(a=>a.toLowerCase()==v.toLowerCase())){$('msgami').textContent=v+' est déjà dans ta liste.';return}
+ J.amis.push(v);garder();$('iami').value='';$('msgami').textContent=v+' ajouté à ta liste !';profil()};
+profil();barre();lobby();requestAnimationFrame(boucle);
 </script></body></html>

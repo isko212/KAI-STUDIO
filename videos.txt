@@ -2,3 +2,4 @@
 [jeu] kai blocs amélioré | https://isko212.github.io/KAI-STUDIO/kai-blocs.html
 saint ombre horreur | https://github.com/isko212/saint-ombre.git
 [jeu] jeu horreur saint-ombre | https://isko212.github.io/saint-ombre/
+[jeu] horreur Saint Ombre | https://isko212.github.io/saint-ombre/
